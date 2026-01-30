@@ -1,29 +1,30 @@
 
 import React, { useState, useMemo } from 'react';
-import { 
-  Member, 
-  Referral, 
-  Visitor, 
-  RevenueRecord, 
-  Attendance, 
-  AttendanceStatus, 
-  Application, 
-  BizChat, 
+import {
+  Member,
+  Referral,
+  Visitor,
+  RevenueRecord,
+  Attendance,
+  AttendanceStatus,
+  Application,
+  BizChat,
   GratitudeIncentive,
-  MeetingDraft
+  MeetingDraft,
+  Guest
 } from '../types';
-import { 
-  Users, 
-  Handshake, 
-  DollarSign, 
-  Bell, 
-  Clock, 
-  ShieldAlert, 
-  X, 
-  FileText, 
-  UserPlus, 
-  MessageSquare, 
-  Award, 
+import {
+  Users,
+  Handshake,
+  DollarSign,
+  Bell,
+  Clock,
+  ShieldAlert,
+  X,
+  FileText,
+  UserPlus,
+  MessageSquare,
+  Award,
   ChevronRight,
   UserCheck,
   Star,
@@ -50,6 +51,7 @@ interface DashboardProps {
   unfinalizedMeetingIds: string[];
   meetingHistory: MeetingDraft[];
   handleNavigateToDraft: (draftId: string) => void;
+  guests?: Guest[];
 }
 
 interface Alert {
@@ -96,7 +98,7 @@ const MetricGroupCard: React.FC<{
 }> = ({ title, icon: Icon, data, prefix = '' }) => (
   <div className="bg-white rounded-[2rem] p-6 border border-slate-100 shadow-sm">
     <div className="flex items-center gap-3 mb-4">
-      <div className="p-2 bg-red-50 text-red-600 rounded-lg">
+      <div className="p-2 bg-blue-50 text-blue-900 rounded-lg">
         <Icon className="w-5 h-5" />
       </div>
       <h3 className="font-black text-slate-800 italic uppercase tracking-tighter text-sm md:text-base">{title}</h3>
@@ -136,10 +138,11 @@ const AttendanceStatCard: React.FC<{ title: string; stats: AttendanceMetrics }> 
 );
 
 
-const Dashboard: React.FC<DashboardProps> = ({ 
+const Dashboard: React.FC<DashboardProps> = ({
   members, setMembers, referrals, visitors, revenue, setRevenue, attendance, applications,
   bizChats = [], incentives = [],
-  unfinalizedMeetingIds, meetingHistory, handleNavigateToDraft
+  unfinalizedMeetingIds, meetingHistory, handleNavigateToDraft,
+  guests = []
 }) => {
   const [selectedAlert, setSelectedAlert] = useState<Alert | null>(null);
   const [renewalModalMember, setRenewalModalMember] = useState<Member | null>(null);
@@ -381,12 +384,12 @@ const Dashboard: React.FC<DashboardProps> = ({
         </div>
         <div className="grid grid-cols-2 gap-6">
           <div className="bg-white p-6 rounded-[2.5rem] shadow-sm border border-slate-100 flex flex-col justify-center text-center">
-            <Users className="w-8 h-8 text-red-600 mx-auto mb-3"/>
+            <Users className="w-8 h-8 text-blue-900 mx-auto mb-3"/>
             <p className="text-4xl md:text-5xl font-black text-slate-900 tracking-tighter">{dashboardStats.teamStatus.activeMembers}</p>
             <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Active Members</p>
           </div>
           <div className="bg-white p-6 rounded-[2.5rem] shadow-sm border border-slate-100 flex flex-col justify-center text-center">
-            <FileText className="w-8 h-8 text-red-600 mx-auto mb-3"/>
+            <FileText className="w-8 h-8 text-blue-900 mx-auto mb-3"/>
             <p className="text-4xl md:text-5xl font-black text-slate-900 tracking-tighter">{dashboardStats.teamStatus.pendingApps}</p>
             <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Pending Apps</p>
           </div>
@@ -396,7 +399,7 @@ const Dashboard: React.FC<DashboardProps> = ({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div className="lg:col-span-12">
           <div className="bg-slate-900 rounded-[3rem] p-6 md:p-10 shadow-2xl border border-slate-800 flex flex-col h-[500px]">
-            <div className="flex justify-between items-center mb-6"><div className="flex items-center gap-3"><Bell className="w-6 h-6 text-red-600" /><h3 className="font-black text-white italic tracking-tighter uppercase text-lg md:text-xl">Team Alerts</h3></div>{alerts.length > 0 && <span className="bg-red-600 text-white text-[10px] font-black px-3 py-1.5 rounded-full">{alerts.length}</span>}</div>
+            <div className="flex justify-between items-center mb-6"><div className="flex items-center gap-3"><Bell className="w-6 h-6 text-blue-900" /><h3 className="font-black text-white italic tracking-tighter uppercase text-lg md:text-xl">Team Alerts</h3></div>{alerts.length > 0 && <span className="bg-red-600 text-white text-[10px] font-black px-3 py-1.5 rounded-full">{alerts.length}</span>}</div>
             <div className="flex-1 overflow-y-auto space-y-4 pr-2 custom-scrollbar">
               {alerts.length === 0 ? <div className="h-full flex flex-col items-center justify-center text-center opacity-20 py-10"><Star className="w-12 h-12 text-slate-500 mb-4" /><p className="text-slate-400 text-xs font-black uppercase tracking-widest">System Stable</p></div> : alerts.map((alert) => (
                 <div key={alert.id} onClick={() => handleAlertClick(alert)} className={`p-4 rounded-2xl border cursor-pointer group transition-all hover:scale-[1.02] ${ alert.type === 'critical' ? 'bg-red-600/10 border-red-600/20' : alert.type === 'success' ? 'bg-green-600/10 border-green-600/20' : 'bg-amber-600/10 border-amber-500/20' }`}>

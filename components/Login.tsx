@@ -1,7 +1,7 @@
 
 import React, { useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
-import { Flame, LogIn } from 'lucide-react';
+import { LogIn } from 'lucide-react';
 
 const Login: React.FC = () => {
   const [username, setUsername] = useState('');
@@ -22,11 +22,9 @@ const Login: React.FC = () => {
     <div className="min-h-screen bg-slate-900 flex items-center justify-center p-4">
       <div className="w-full max-w-md">
         <div className="flex flex-col items-center justify-center mb-12">
-          <div className="bg-red-600 p-4 rounded-2xl mb-4 shadow-lg shadow-red-900/40">
-            <Flame className="w-10 h-10 text-white" />
-          </div>
+          <img src="/logo.png" alt="RDU Heatwave" className="w-24 h-24 object-contain mb-4" />
           <h1 className="text-3xl font-black text-white italic tracking-tighter uppercase">RDU Heatwave</h1>
-          <p className="text-red-400 font-bold uppercase text-xs tracking-[0.2em] mt-2">Command Center</p>
+          <p className="text-orange-400 font-bold uppercase text-xs tracking-[0.2em] mt-2">Command Center</p>
         </div>
 
         <div className="bg-white rounded-[3rem] shadow-2xl p-12">
@@ -37,7 +35,7 @@ const Login: React.FC = () => {
                 type="text"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
-                className="w-full p-4 bg-slate-50 border-2 border-slate-100 rounded-2xl text-sm font-bold focus:outline-none focus:ring-4 focus:ring-red-200"
+                className="w-full p-4 bg-slate-50 border-2 border-slate-100 rounded-2xl text-sm font-bold focus:outline-none focus:ring-4 focus:ring-blue-200"
                 required
               />
             </div>
@@ -47,7 +45,7 @@ const Login: React.FC = () => {
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full p-4 bg-slate-50 border-2 border-slate-100 rounded-2xl text-sm font-bold focus:outline-none focus:ring-4 focus:ring-red-200"
+                className="w-full p-4 bg-slate-50 border-2 border-slate-100 rounded-2xl text-sm font-bold focus:outline-none focus:ring-4 focus:ring-blue-200"
                 required
               />
             </div>

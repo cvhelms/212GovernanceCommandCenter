@@ -1,13 +1,13 @@
 
 import React, { useState, useMemo, useEffect } from 'react';
-import { Application, ApplicationStatus, Member, Visitor } from '../types';
-import { 
-  FileText, 
-  Search, 
-  CheckCircle2, 
-  Clock, 
-  MessageSquare, 
-  ShieldCheck, 
+import { Application, ApplicationStatus, Member, Visitor, Guest } from '../types';
+import {
+  FileText,
+  Search,
+  CheckCircle2,
+  Clock,
+  MessageSquare,
+  ShieldCheck,
   X,
   User,
   ArrowRight,
@@ -34,9 +34,11 @@ interface ApplicationsHubProps {
   members: Member[];
   visitors: Visitor[];
   setVisitors: React.Dispatch<React.SetStateAction<Visitor[]>>;
+  guests?: Guest[];
+  setGuests?: React.Dispatch<React.SetStateAction<Guest[]>>;
 }
 
-const ApplicationsHub: React.FC<ApplicationsHubProps> = ({ applications, setApplications, members, visitors, setVisitors }) => {
+const ApplicationsHub: React.FC<ApplicationsHubProps> = ({ applications, setApplications, members, visitors, setVisitors, guests = [], setGuests }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [showDeclined, setShowDeclined] = useState(false);
   const [viewMode, setViewMode] = useState<'tile' | 'list' | 'kanban'>('tile');
@@ -197,9 +199,9 @@ const ApplicationsHub: React.FC<ApplicationsHubProps> = ({ applications, setAppl
       {filteredApps.map(app => {
         const sponsor = members.find(m => m.id === app.sponsoredByMemberId);
         return (
-          <div key={app.id} onClick={() => openDetailModal(app)} className="p-6 bg-white rounded-[2rem] border border-slate-100 hover:shadow-xl hover:border-red-200 transition-all cursor-pointer group">
+          <div key={app.id} onClick={() => openDetailModal(app)} className="p-6 bg-white rounded-[2rem] border border-slate-100 hover:shadow-xl hover:border-blue-200 transition-all cursor-pointer group">
             <div className="flex justify-between items-start mb-4">
-              <div className="w-12 h-12 bg-slate-50 text-slate-400 rounded-2xl flex items-center justify-center font-black italic border border-slate-100 group-hover:bg-red-50 group-hover:text-red-600 transition-colors">
+              <div className="w-12 h-12 bg-slate-50 text-slate-400 rounded-2xl flex items-center justify-center font-black italic border border-slate-100 group-hover:bg-blue-50 group-hover:text-blue-900 transition-colors">
                 {app.name[0]}
               </div>
               <div className="relative">
@@ -329,13 +331,13 @@ const ApplicationsHub: React.FC<ApplicationsHubProps> = ({ applications, setAppl
           <div className="relative flex-1 max-w-md w-full"><Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 w-5 h-5" /><input type="text" placeholder="Search Applicants..." className="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} /></div>
           <div className="flex gap-2">
             <div className="flex bg-slate-100 p-1 rounded-xl">
-              <button onClick={() => { setShowDeclined(false); }} className={`px-6 py-2 rounded-lg text-xs font-black uppercase ${!showDeclined ? 'bg-white shadow text-red-600' : 'text-slate-500'}`}>Active</button>
+              <button onClick={() => { setShowDeclined(false); }} className={`px-6 py-2 rounded-lg text-xs font-black uppercase ${!showDeclined ? 'bg-white shadow text-blue-900' : 'text-slate-500'}`}>Active</button>
               <button onClick={() => { setShowDeclined(true); }} className={`px-6 py-2 rounded-lg text-xs font-black uppercase ${showDeclined ? 'bg-white shadow text-slate-900' : 'text-slate-500'}`}>Archived</button>
             </div>
             <div className="flex bg-slate-100 p-1 rounded-xl">
-              <button onClick={() => setViewMode('tile')} className={`p-2 rounded-lg ${viewMode === 'tile' ? 'bg-white shadow text-red-600' : 'text-slate-400'}`}><LayoutGrid className="w-5 h-5" /></button>
-              <button onClick={() => setViewMode('list')} className={`p-2 rounded-lg ${viewMode === 'list' ? 'bg-white shadow text-red-600' : 'text-slate-400'}`}><List className="w-5 h-5" /></button>
-              <button onClick={() => setViewMode('kanban')} className={`p-2 rounded-lg ${viewMode === 'kanban' ? 'bg-white shadow text-red-600' : 'text-slate-400'}`}><Kanban className="w-5 h-5" /></button>
+              <button onClick={() => setViewMode('tile')} className={`p-2 rounded-lg ${viewMode === 'tile' ? 'bg-white shadow text-blue-900' : 'text-slate-400'}`}><LayoutGrid className="w-5 h-5" /></button>
+              <button onClick={() => setViewMode('list')} className={`p-2 rounded-lg ${viewMode === 'list' ? 'bg-white shadow text-blue-900' : 'text-slate-400'}`}><List className="w-5 h-5" /></button>
+              <button onClick={() => setViewMode('kanban')} className={`p-2 rounded-lg ${viewMode === 'kanban' ? 'bg-white shadow text-blue-900' : 'text-slate-400'}`}><Kanban className="w-5 h-5" /></button>
             </div>
           </div>
         </div>
@@ -373,7 +375,7 @@ const ApplicationsHub: React.FC<ApplicationsHubProps> = ({ applications, setAppl
           <div className="bg-white rounded-[3rem] w-full max-w-2xl max-h-[90vh] overflow-hidden shadow-2xl flex flex-col">
             <div className="bg-slate-900 p-8 text-white relative shrink-0">
               <button onClick={() => setIsDetailModalOpen(false)} className="absolute top-4 right-4 p-2 rounded-xl"><X className="w-5 h-5" /></button>
-              <div><h2 className="text-2xl md:text-3xl font-black italic uppercase">{selectedApp.name}</h2><p className="text-red-400 font-bold uppercase text-xs tracking-[0.2em] mt-2">{selectedApp.professionalClassification}</p></div>
+              <div><h2 className="text-2xl md:text-3xl font-black italic uppercase">{selectedApp.name}</h2><p className="text-orange-400 font-bold uppercase text-xs tracking-[0.2em] mt-2">{selectedApp.professionalClassification}</p></div>
             </div>
             <div className="flex-1 p-8 space-y-6 overflow-y-auto custom-scrollbar bg-slate-50">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

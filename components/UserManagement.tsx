@@ -28,7 +28,7 @@ const UserManagement: React.FC = () => {
     <div className="space-y-8">
       <section className="bg-white rounded-[2rem] shadow-sm border border-slate-100">
         <div className="p-6 border-b border-slate-100 flex items-center gap-3">
-          <Plus className="w-5 h-5 text-red-600" />
+          <Plus className="w-5 h-5 text-blue-900" />
           <h3 className="text-lg font-black italic uppercase text-slate-900">Add New User</h3>
         </div>
         <form onSubmit={handleAddUser} className="p-6 grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
@@ -63,7 +63,7 @@ const UserManagement: React.FC = () => {
           </div>
           <button
             type="submit"
-            className="w-full bg-red-600 text-white py-3 rounded-xl font-black italic uppercase"
+            className="w-full bg-orange-500 text-white py-3 rounded-xl font-black italic uppercase"
           >
             Create User
           </button>
@@ -72,14 +72,14 @@ const UserManagement: React.FC = () => {
 
       <section className="bg-white rounded-[2rem] shadow-sm border border-slate-100">
         <div className="p-6 border-b border-slate-100 flex items-center gap-3">
-          <ShieldCheck className="w-5 h-5 text-red-600" />
+          <ShieldCheck className="w-5 h-5 text-blue-900" />
           <h3 className="text-lg font-black italic uppercase text-slate-900">System Users</h3>
         </div>
         <div className="divide-y divide-slate-100">
           {users.map((u) => (
             <div key={u.id} className="p-6 flex justify-between items-center">
               <div className="flex items-center gap-4">
-                <div className="w-10 h-10 bg-slate-100 rounded-full flex items-center justify-center font-black uppercase text-red-600">
+                <div className="w-10 h-10 bg-slate-100 rounded-full flex items-center justify-center font-black uppercase text-blue-900">
                   {u.username.charAt(0)}
                 </div>
                 <div>

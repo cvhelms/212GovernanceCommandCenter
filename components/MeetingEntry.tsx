@@ -3,13 +3,13 @@ import React, { useState, useMemo, useEffect } from 'react';
 import ReactDOM from 'react-dom/client';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
-import { 
-  Member, 
-  Attendance, 
-  AttendanceStatus, 
-  Visitor, 
-  Referral, 
-  ReferralType, 
+import {
+  Member,
+  Attendance,
+  AttendanceStatus,
+  Visitor,
+  Referral,
+  ReferralType,
   RevenueRecord,
   ReferralStatus,
   BizChat,
@@ -17,15 +17,18 @@ import {
   MeetingDraft,
   Application,
   MeetingStatus,
-  ApplicationStatus
+  ApplicationStatus,
+  Guest,
+  GuestVisit,
+  ApplicationRecord
 } from '../types';
-import { 
-  Check, 
-  X, 
-  UserMinus, 
-  UserPlus, 
-  Handshake, 
-  Plus, 
+import {
+  Check,
+  X,
+  UserMinus,
+  UserPlus,
+  Handshake,
+  Plus,
   Minus,
   Trash2,
   ClipboardCheck,
@@ -61,8 +64,10 @@ import {
   Info,
   Kanban,
   DollarSign,
-  Upload
+  Upload,
+  QrCode
 } from 'lucide-react';
+import { QRCodeSVG } from 'qrcode.react';
 import { getUpcomingBirthdays } from '../utils/dateHelpers';
 
 interface MeetingEntryProps {
@@ -86,13 +91,16 @@ interface MeetingEntryProps {
   draftToLoad: string | null;
   setDraftToLoad: (id: string | null) => void;
   handleClearUnfinalizedAlert: (draftId: string) => void;
+  guests: Guest[];
+  setGuests: React.Dispatch<React.SetStateAction<Guest[]>>;
 }
 
-const MeetingEntry: React.FC<MeetingEntryProps> = ({ 
-  members, setAttendance, setVisitors, setReferrals, setRevenue, 
-  referrals, revenue, bizChats, setBizChats, incentives, setIncentives, 
+const MeetingEntry: React.FC<MeetingEntryProps> = ({
+  members, setAttendance, setVisitors, setReferrals, setRevenue,
+  referrals, revenue, bizChats, setBizChats, incentives, setIncentives,
   visitors, applications, setApplications, setMembers,
-  meetingHistory, setMeetingHistory, draftToLoad, setDraftToLoad, handleClearUnfinalizedAlert
+  meetingHistory, setMeetingHistory, draftToLoad, setDraftToLoad, handleClearUnfinalizedAlert,
+  guests, setGuests
 }) => {
   const activeMembers = members.filter(m => m.status === 'Active');
   
@@ -136,6 +144,7 @@ const MeetingEntry: React.FC<MeetingEntryProps> = ({
   const [showCheckInForm, setShowCheckInForm] = useState(false);
   const [checkInSuccess, setCheckInSuccess] = useState(false);
   const [showPinPad, setShowPinPad] = useState(false);
+  const [showQRModal, setShowQRModal] = useState(false);
   const [showFinalizeModal, setShowFinalizeModal] = useState(false);
   const [showSyncModal, setShowSyncModal] = useState(false);
   const [showJustificationModal, setShowJustificationModal] = useState(false);
@@ -273,7 +282,61 @@ const MeetingEntry: React.FC<MeetingEntryProps> = ({
       setIsReturningGuest(false);
     }
   }, [guestEntry.email, guestEntry.name, visitors]);
-  
+
+  // QR Code Guest Sync - Listen for guests checking in via QR code
+  useEffect(() => {
+    const checkForQRGuests = () => {
+      const pendingGuests = localStorage.getItem('rdu_pending_qr_guests');
+      if (pendingGuests) {
+        try {
+          const guests = JSON.parse(pendingGuests);
+          if (guests.length > 0) {
+            // Filter guests for current meeting date
+            const todaysGuests = guests.filter((g: any) => g.date === meetingDate);
+            if (todaysGuests.length > 0) {
+              // Add to session visitors
+              const newVisitors = todaysGuests.map((g: any) => ({
+                name: g.name,
+                dob: g.dob,
+                phone: g.phone,
+                email: g.email,
+                professionalClassification: g.professionalClassification,
+                companyName: g.companyName,
+                invitedByMemberId: g.invitedByMemberId,
+                isFirstVisit: g.isFirstVisit,
+              }));
+              setSessionVisitors(prev => [...prev, ...newVisitors]);
+              // Remove processed guests
+              const remainingGuests = guests.filter((g: any) => g.date !== meetingDate);
+              localStorage.setItem('rdu_pending_qr_guests', JSON.stringify(remainingGuests));
+            }
+          }
+        } catch (e) {
+          console.error('Failed to process QR guests:', e);
+        }
+      }
+    };
+
+    // Check on mount
+    checkForQRGuests();
+
+    // Listen for storage events (from other tabs)
+    const handleStorageChange = (e: StorageEvent) => {
+      if (e.key === 'rdu_pending_qr_guests') {
+        checkForQRGuests();
+      }
+    };
+    window.addEventListener('storage', handleStorageChange);
+
+    // Also poll periodically in case storage event doesn't fire (same tab)
+    const pollInterval = setInterval(checkForQRGuests, 3000);
+
+    return () => {
+      window.removeEventListener('storage', handleStorageChange);
+      clearInterval(pollInterval);
+    };
+  }, [meetingDate]);
+
   // Handler Functions
   const handleSaveDraft = () => {
     const draftData = {
@@ -438,16 +501,25 @@ const MeetingEntry: React.FC<MeetingEntryProps> = ({
         const app = applications.find(a => a.id === appId);
         if (app) {
           const memberId = `mem-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+
+          // Find the guest record to link and then remove from guests database
+          const guestRecord = guests.find(g =>
+            g.email?.toLowerCase() === app.email?.toLowerCase() ||
+            g.activeApplicationId === appId
+          );
+
           const newMember: Member = {
             id: memberId, name: app.name, dob: app.dob, address: app.address, companyName: app.companyName,
             professionalClassification: app.professionalClassification, email: app.email, phone: app.phone, memberSince: meetingDate,
             renewalDate: new Date(new Date().setFullYear(new Date().getFullYear() + 1)).toISOString().split('T')[0], status: 'Active',
             sponsoredByMemberId: app.sponsoredByMemberId,
+            // Link to guest record for historical tracking
+            guestId: guestRecord?.id,
             // Lifecycle tracking - preserve history
             sourceApplicationId: app.id,
             sourceVisitorId: app.sourceVisitorId,
-            originalInviterMemberId: app.originalInviterMemberId,
-            firstVisitDate: app.firstVisitDate,
+            originalInviterMemberId: app.originalInviterMemberId || guestRecord?.originalInviterMemberId,
+            firstVisitDate: app.firstVisitDate || guestRecord?.firstVisitDate,
             appliedDate: app.appliedDate
           };
           setMembers(prev => [...prev, newMember]);
@@ -460,6 +532,11 @@ const MeetingEntry: React.FC<MeetingEntryProps> = ({
             v.email?.toLowerCase() === app.email.toLowerCase()
               ? { ...v, followUpStatus: 'Member' as const, convertedToMemberId: memberId }
               : v
+          ));
+          // REMOVE the guest record from guests database - active members should not be in guests
+          setGuests(prev => prev.filter(g =>
+            g.email?.toLowerCase() !== app.email?.toLowerCase() &&
+            g.activeApplicationId !== appId
           ));
         }
       });
@@ -934,21 +1011,53 @@ const MeetingEntry: React.FC<MeetingEntryProps> = ({
       {showFinalizeModal && (
         <div className="fixed inset-0 bg-slate-900/90 backdrop-blur-sm z-[150] flex items-center justify-center p-6 animate-in fade-in zoom-in duration-300">
            <div className="bg-white rounded-[3rem] w-full max-w-lg overflow-hidden shadow-2xl">
-              <div className="bg-red-600 p-10 text-white"><h2 className="text-4xl font-black italic uppercase tracking-tighter leading-none mb-4">{isEditingHistory ? 'Update Record?' : 'Finalize Meeting?'}</h2></div>
+              <div className="bg-blue-900 p-10 text-white"><h2 className="text-4xl font-black italic uppercase tracking-tighter leading-none mb-4">{isEditingHistory ? 'Update Record?' : 'Finalize Meeting?'}</h2></div>
               <div className="p-10 space-y-8 bg-white text-center">
                 <p className="text-slate-600 font-medium">
-                  {isEditingHistory 
+                  {isEditingHistory
                     ? "This will save your changes and re-send the meeting report PDF to all active members."
                     : "This will permanently commit today's data, update the team leaderboard, and email the report to all active members."}
                 </p>
                 <div className="flex flex-col gap-3">
-                  <button onClick={commitMeeting} className="w-full py-6 bg-red-600 text-white rounded-[2rem] font-black italic text-xl">
+                  <button onClick={commitMeeting} className="w-full py-6 bg-orange-500 text-white rounded-[2rem] font-black italic text-xl">
                     {isEditingHistory ? 'Confirm Update' : 'Commit & Push Data'}
                   </button>
                   <button onClick={() => setShowFinalizeModal(false)} className="w-full py-4 text-[10px] font-black uppercase text-slate-400">Cancel</button>
                 </div>
               </div>
            </div>
+        </div>
+      )}
+
+      {showQRModal && (
+        <div className="fixed inset-0 bg-slate-900/90 backdrop-blur-sm z-[150] flex items-center justify-center p-6 animate-in fade-in zoom-in duration-300">
+          <div className="bg-white rounded-[3rem] w-full max-w-md overflow-hidden shadow-2xl">
+            <div className="bg-blue-900 p-8 text-white text-center">
+              <h2 className="text-2xl font-black italic uppercase tracking-tighter leading-none">Guest Sign-In QR</h2>
+              <p className="text-blue-200 text-xs font-bold uppercase tracking-widest mt-2">Scan to check in</p>
+            </div>
+            <div className="p-10 flex flex-col items-center gap-6 bg-white">
+              <div className="bg-white p-6 rounded-3xl shadow-lg border-4 border-slate-100">
+                <QRCodeSVG
+                  value={`${window.location.origin}/guest-checkin?meeting=${meetingDate}`}
+                  size={220}
+                  level="H"
+                  includeMargin={true}
+                  fgColor="#1e3a5a"
+                />
+              </div>
+              <div className="text-center">
+                <p className="text-slate-600 font-medium text-sm mb-2">Have guests scan this code with their phone camera</p>
+                <p className="text-xs text-slate-400 font-bold uppercase tracking-widest">Meeting: {new Date(meetingDate).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}</p>
+              </div>
+              <button
+                onClick={() => setShowQRModal(false)}
+                className="w-full py-4 bg-slate-100 text-slate-600 rounded-2xl font-black uppercase text-xs hover:bg-slate-200 transition-colors"
+              >
+                Close
+              </button>
+            </div>
+          </div>
         </div>
       )}
       
@@ -1024,7 +1133,7 @@ const MeetingEntry: React.FC<MeetingEntryProps> = ({
 
       <div className="bg-slate-900 rounded-[2rem] p-6 text-white shadow-xl">
         <div className="flex justify-between items-center gap-6 mb-8">
-          <div className="flex items-center gap-5"><div className="bg-red-600 p-3.5 rounded-2xl"><ClipboardCheck className="w-7 h-7" /></div>
+          <div className="flex items-center gap-5"><div className="bg-blue-900 p-3.5 rounded-2xl"><ClipboardCheck className="w-7 h-7" /></div>
           <div>
             <h2 className="text-xl font-black italic uppercase">{isEditingHistory ? 'Edit History Record' : 'Record Meeting'}</h2>
             <p className="text-[9px] font-black uppercase text-red-400 tracking-[0.2em] mt-2">
@@ -1040,7 +1149,7 @@ const MeetingEntry: React.FC<MeetingEntryProps> = ({
            )}
           <button onClick={handleSaveDraft} className="bg-slate-700 px-6 py-3.5 rounded-xl font-black italic uppercase text-xs flex items-center gap-2.5"><Save className="w-4 h-4" /> Save Draft</button>
           <button onClick={() => setShowSyncModal(true)} className="bg-slate-700 px-6 py-3.5 rounded-xl font-black italic uppercase text-xs flex items-center gap-2.5"><Share2 className="w-4 h-4" /> Sync Session</button>
-          <button onClick={() => setShowFinalizeModal(true)} className="bg-red-600 px-6 py-3.5 rounded-xl font-black italic uppercase text-xs flex items-center gap-2.5"><CheckCircle2 className="w-4 h-4" /> {isEditingHistory ? 'Update Record' : 'Finalize Meeting'}</button>
+          <button onClick={() => setShowFinalizeModal(true)} className="bg-orange-500 px-6 py-3.5 rounded-xl font-black italic uppercase text-xs flex items-center gap-2.5"><CheckCircle2 className="w-4 h-4" /> {isEditingHistory ? 'Update Record' : 'Finalize Meeting'}</button>
         </div>
         </div>
         <div className="flex bg-slate-800/50 p-1.5 rounded-2xl"><button onClick={() => setCurrentView('form')} className={`flex-1 py-3 rounded-xl text-[10px] font-black uppercase flex items-center justify-center gap-2 ${currentView === 'form' ? 'bg-red-600 shadow-lg' : 'text-slate-400'}`}><Edit3 className="w-4 h-4" /> Current Form</button><button onClick={() => setCurrentView('history')} className={`flex-1 py-3 rounded-xl text-[10px] font-black uppercase flex items-center justify-center gap-2 ${currentView === 'history' ? 'bg-red-600 shadow-lg' : 'text-slate-400'}`}><FolderOpen className="w-4 h-4" /> Meeting History</button></div>
@@ -1053,7 +1162,7 @@ const MeetingEntry: React.FC<MeetingEntryProps> = ({
             <div className="flex items-center gap-3 bg-slate-50 px-4 py-3 rounded-xl border border-slate-200"><Clock className="w-4 h-4 text-red-600" /><input type="time" value={meetingTime} onChange={e => setMeetingTime(e.target.value)} className="bg-transparent text-xs font-black uppercase text-slate-900" /></div>
             <div className="flex items-center gap-2 bg-slate-50 p-2 rounded-xl border border-slate-200">
               {(['Normal', 'Cancelled', 'Attendance Excused'] as MeetingStatus[]).map(status => (
-                <button key={status} onClick={() => handleMeetingStatusChange(status)} className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase ${meetingStatus === status ? 'bg-red-600 text-white' : 'text-slate-400'}`}>{status}</button>
+                <button key={status} onClick={() => handleMeetingStatusChange(status)} className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase ${meetingStatus === status ? 'bg-blue-900 text-white' : 'text-slate-400'}`}>{status}</button>
               ))}
             </div>
           </section>
@@ -1076,7 +1185,7 @@ const MeetingEntry: React.FC<MeetingEntryProps> = ({
                 <p className="bg-white p-4 rounded-2xl border font-black text-slate-500 uppercase tracking-widest text-xs">Attendance is Excused</p>
               </div>
             )}
-            <div className="p-6 border-b border-slate-100 bg-slate-50/50 flex items-center gap-3"><Users className="w-5 h-5 text-red-600" /><h3 className="text-lg font-black italic uppercase text-slate-900">1. Member Attendance</h3></div>
+            <div className="p-6 border-b border-slate-100 bg-slate-50/50 flex items-center gap-3"><Users className="w-5 h-5 text-blue-900" /><h3 className="text-lg font-black italic uppercase text-slate-900">1. Member Attendance</h3></div>
             <div className="p-6 max-h-[400px] overflow-y-auto custom-scrollbar">
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 {activeMembers.map(m => 
@@ -1088,7 +1197,7 @@ const MeetingEntry: React.FC<MeetingEntryProps> = ({
                     <div className="flex flex-col items-end gap-2 w-full sm:w-auto">
                       <div className="flex gap-1.5">
                         {[{ s: AttendanceStatus.PRESENT, i: Check }, { s: AttendanceStatus.ABSENT, i: X }, { s: AttendanceStatus.SUBSTITUTE, i: UserMinus }].map(opt => 
-                          <button key={opt.s} onClick={() => setSessionAttendance(p => ({...p, [m.id]: { ...p[m.id], status: opt.s }}))} className={`w-10 h-10 flex items-center justify-center rounded-lg border-2 ${(sessionAttendance[m.id]?.status || AttendanceStatus.PRESENT) === opt.s ? 'bg-red-600 border-red-600 text-white' : 'bg-white border-slate-100 text-slate-300'}`}><opt.i className="w-4 h-4" /></button>
+                          <button key={opt.s} onClick={() => setSessionAttendance(p => ({...p, [m.id]: { ...p[m.id], status: opt.s }}))} className={`w-10 h-10 flex items-center justify-center rounded-lg border-2 ${(sessionAttendance[m.id]?.status || AttendanceStatus.PRESENT) === opt.s ? 'bg-blue-900 border-blue-900 text-white' : 'bg-white border-slate-100 text-slate-300'}`}><opt.i className="w-4 h-4" /></button>
                         )}
                       </div>
                       {(sessionAttendance[m.id]?.status) === AttendanceStatus.SUBSTITUTE && (
@@ -1106,7 +1215,7 @@ const MeetingEntry: React.FC<MeetingEntryProps> = ({
             </div>
           </section>
           
-          <section className="bg-white rounded-[2rem] shadow-sm border"><div className="p-6 border-b flex justify-between items-center"><div className="flex items-center gap-3"><UserPlus className="w-5 h-5 text-red-600" /><h3 className="text-lg font-black italic uppercase text-slate-900">2. Guest Database</h3></div><div className="flex items-center gap-2"><input type="file" accept=".csv" onChange={handleCsvUpload} className="hidden" id="csv-guest-upload" /><label htmlFor="csv-guest-upload" className="bg-slate-100 hover:bg-slate-200 px-4 py-2.5 rounded-xl text-slate-600 text-[10px] font-black uppercase flex items-center gap-2 cursor-pointer transition-colors"><Upload className="w-4 h-4" /> CSV Import</label><button onClick={() => setShowCheckInForm(true)} className="bg-red-600 px-6 py-2.5 rounded-xl text-white text-[10px] font-black uppercase flex items-center gap-2"><Monitor className="w-4 h-4" /> Launch Kiosk</button></div></div>
+          <section className="bg-white rounded-[2rem] shadow-sm border"><div className="p-6 border-b flex justify-between items-center"><div className="flex items-center gap-3"><UserPlus className="w-5 h-5 text-blue-900" /><h3 className="text-lg font-black italic uppercase text-slate-900">2. Guest Database</h3></div><div className="flex items-center gap-2"><button onClick={() => setShowQRModal(true)} className="bg-blue-900 px-4 py-2.5 rounded-xl text-white text-[10px] font-black uppercase flex items-center gap-2"><QrCode className="w-4 h-4" /> QR Sign-In</button><input type="file" accept=".csv" onChange={handleCsvUpload} className="hidden" id="csv-guest-upload" /><label htmlFor="csv-guest-upload" className="bg-slate-100 hover:bg-slate-200 px-4 py-2.5 rounded-xl text-slate-600 text-[10px] font-black uppercase flex items-center gap-2 cursor-pointer transition-colors"><Upload className="w-4 h-4" /> CSV Import</label><button onClick={() => setShowCheckInForm(true)} className="bg-orange-500 px-6 py-2.5 rounded-xl text-white text-[10px] font-black uppercase flex items-center gap-2"><Monitor className="w-4 h-4" /> Launch Kiosk</button></div></div>
             <div className="p-8">
               {sessionVisitors.length === 0 ? <div className="h-24 flex items-center justify-center border-2 border-dashed rounded-[2rem]"><p className="text-[10px] text-slate-300 font-bold uppercase italic">Awaiting arrivals...</p></div> : 
               <div className="grid md:grid-cols-2 gap-4">
@@ -1152,7 +1261,7 @@ const MeetingEntry: React.FC<MeetingEntryProps> = ({
           
           <section className="bg-white rounded-[2rem] shadow-sm border border-slate-100 overflow-hidden">
             <div className="p-6 border-b border-slate-100 bg-slate-50/50 flex items-center justify-between">
-               <div className="flex items-center gap-3"><ListFilter className="w-5 h-5 text-red-600" /><h3 className="text-lg font-black italic uppercase tracking-tighter text-slate-900">5. Referral Disposition</h3></div>
+               <div className="flex items-center gap-3"><ListFilter className="w-5 h-5 text-blue-900" /><h3 className="text-lg font-black italic uppercase tracking-tighter text-slate-900">5. Referral Disposition</h3></div>
                <span className="text-[10px] font-black bg-red-100 text-red-600 px-3 py-1 rounded-full uppercase italic">{pendingReferralsForReport.length} OPEN</span>
             </div>
             <div className="p-8 max-h-[400px] overflow-y-auto custom-scrollbar">
@@ -1210,7 +1319,7 @@ const MeetingEntry: React.FC<MeetingEntryProps> = ({
           
           <section className="bg-white rounded-[2rem] shadow-sm border">
             <div className="p-6 border-b flex justify-between items-center">
-                <div className="flex items-center gap-3"><Gift className="w-5 h-5 text-red-600" /><h3 className="text-lg font-black italic uppercase text-slate-900">7. Birthday Alerts</h3></div>
+                <div className="flex items-center gap-3"><Gift className="w-5 h-5 text-blue-900" /><h3 className="text-lg font-black italic uppercase text-slate-900">7. Birthday Alerts</h3></div>
                 {upcomingBirthdays.length > 0 && <span className="text-sm font-black text-red-600">{upcomingBirthdays.length} Upcoming</span>}
             </div>
             <div className="p-8">
@@ -1237,7 +1346,7 @@ const MeetingEntry: React.FC<MeetingEntryProps> = ({
             
             <section className="bg-white rounded-[2rem] shadow-sm border">
               <div className="p-6 border-b flex justify-between items-center">
-                <div className="flex items-center gap-3"><MessageSquare className="w-5 h-5 text-red-600" />
+                <div className="flex items-center gap-3"><MessageSquare className="w-5 h-5 text-blue-900" />
                   <h3 className="text-lg font-black italic uppercase text-slate-900">9. BizChats</h3>
                 </div>
                 <span className="text-sm font-black text-red-600">{totalTeamBizChats}</span>
@@ -1250,7 +1359,7 @@ const MeetingEntry: React.FC<MeetingEntryProps> = ({
                       <div className="flex items-center gap-2">
                         <button onClick={() => updateMetric(m.id, 'bizchat', -1)} className="p-1 bg-slate-100 rounded-md"><Minus className="w-3 h-3" /></button>
                         <span className="text-[10px] font-black w-3 text-center">{sessionBizChatCounts[m.id] || 0}</span>
-                        <button onClick={() => updateMetric(m.id, 'bizchat', 1)} className="p-1 bg-red-600 text-white rounded-md"><Plus className="w-3 h-3" /></button>
+                        <button onClick={() => updateMetric(m.id, 'bizchat', 1)} className="p-1 bg-blue-900 text-white rounded-md"><Plus className="w-3 h-3" /></button>
                       </div>
                     </div>
                   )}
@@ -1261,7 +1370,7 @@ const MeetingEntry: React.FC<MeetingEntryProps> = ({
           
           <section className="bg-white rounded-[2rem] shadow-sm border border-slate-100">
             <div className="p-6 border-b border-slate-100 bg-slate-50/50 flex items-center justify-between">
-              <div className="flex items-center gap-3"><Kanban className="w-5 h-5 text-red-600" /><h3 className="text-lg font-black italic uppercase tracking-tighter text-slate-900">10. Application Pipeline</h3></div>
+              <div className="flex items-center gap-3"><Kanban className="w-5 h-5 text-blue-900" /><h3 className="text-lg font-black italic uppercase tracking-tighter text-slate-900">10. Application Pipeline</h3></div>
               <span className="text-[10px] font-black bg-red-100 text-red-600 px-3 py-1 rounded-full uppercase italic">{pendingAppsForReport.length} PENDING</span>
             </div>
             <div className="p-8 max-h-[400px] overflow-y-auto custom-scrollbar">
@@ -1296,8 +1405,8 @@ const MeetingEntry: React.FC<MeetingEntryProps> = ({
 
           <section className="bg-white rounded-[2rem] shadow-sm border">
             <div className="p-6 border-b flex justify-between items-center">
-              <div className="flex items-center gap-3"><FileText className="w-5 h-5 text-red-600" /><h3 className="text-lg font-black italic uppercase text-slate-900">11. New Applications Received</h3></div>
-              <button onClick={() => setSessionApplications(p => [...p, {}])} className="bg-red-600 px-3 py-1.5 rounded-lg text-white text-[8px] font-black uppercase flex items-center gap-1.5"><Plus className="w-3 h-3" /> Log New Application</button>
+              <div className="flex items-center gap-3"><FileText className="w-5 h-5 text-blue-900" /><h3 className="text-lg font-black italic uppercase text-slate-900">11. New Applications Received</h3></div>
+              <button onClick={() => setSessionApplications(p => [...p, {}])} className="bg-blue-900 px-3 py-1.5 rounded-lg text-white text-[8px] font-black uppercase flex items-center gap-1.5"><Plus className="w-3 h-3" /> Log New Application</button>
             </div>
             <div className="p-6 space-y-4">
               {sessionApplications.length === 0 ? (
@@ -1404,7 +1513,7 @@ const MeetingEntry: React.FC<MeetingEntryProps> = ({
                       </select>
                   </div>
                 </section>
-                <button type="submit" className="w-full p-10 bg-red-600 text-white rounded-[3rem] font-black italic uppercase text-3xl flex items-center justify-center gap-6 group">Register <ChevronRight className="w-12 h-12 group-hover:translate-x-2 transition-transform" /></button>
+                <button type="submit" className="w-full p-10 bg-orange-500 text-white rounded-[3rem] font-black italic uppercase text-3xl flex items-center justify-center gap-6 group">Register <ChevronRight className="w-12 h-12 group-hover:translate-x-2 transition-transform" /></button>
               </form>
             </div></div></div></div>}
 

@@ -93,12 +93,12 @@ const AttendanceTracker: React.FC<AttendanceTrackerProps> = ({ attendance, membe
     <div className="bg-white rounded-[2rem] shadow-sm border border-slate-100 overflow-hidden">
       <div className="p-6 border-b border-slate-100 flex flex-col sm:flex-row justify-between items-center gap-4">
         <div className="flex items-center gap-3 w-full sm:w-auto">
-          <Calendar className="w-6 h-6 text-red-600 shrink-0" />
+          <Calendar className="w-6 h-6 text-blue-900 shrink-0" />
           <h2 className="text-xl font-black italic tracking-tighter uppercase text-slate-800">Team Attendance Report</h2>
         </div>
         <div className="flex bg-slate-200/50 p-1 rounded-xl">
-          <button onClick={() => setViewMode('list')} className={`p-2 rounded-lg transition-all ${viewMode === 'list' ? 'bg-white shadow-sm text-red-600' : 'text-slate-400'}`}><List className="w-5 h-5" /></button>
-          <button onClick={() => setViewMode('tile')} className={`p-2 rounded-lg transition-all ${viewMode === 'tile' ? 'bg-white shadow-sm text-red-600' : 'text-slate-400'}`}><LayoutGrid className="w-5 h-5" /></button>
+          <button onClick={() => setViewMode('list')} className={`p-2 rounded-lg transition-all ${viewMode === 'list' ? 'bg-white shadow-sm text-blue-900' : 'text-slate-400'}`}><List className="w-5 h-5" /></button>
+          <button onClick={() => setViewMode('tile')} className={`p-2 rounded-lg transition-all ${viewMode === 'tile' ? 'bg-white shadow-sm text-blue-900' : 'text-slate-400'}`}><LayoutGrid className="w-5 h-5" /></button>
         </div>
       </div>
       {viewMode === 'list' ? renderListView() : renderTileView()}

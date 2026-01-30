@@ -21,6 +21,77 @@ export interface ArchivalRecord {
 
 export type ApplicationStatus = 'Applied' | 'GC BizChat Complete' | 'Interview Complete' | 'Approved' | 'Declined';
 
+// ===== NEW UNIFIED GUEST LIFECYCLE TYPES =====
+
+export type GuestLifecycleStage = 'guest' | 'applicant' | 'member';
+export type GuestFollowUpStatus = 'Pending' | 'Contacted' | 'Active Applicant' | 'Member' | 'Former Member';
+
+export interface GuestVisit {
+  id: string;
+  date: string;
+  invitedByMemberId: string;
+}
+
+export interface ApplicationRecord {
+  id: string;
+  appliedDate: string;
+  sponsoredByMemberId: string;
+  status: ApplicationStatus;
+  declinedDate?: string;
+  declinedReason?: string;
+  approvedDate?: string;
+  inductedDate?: string;
+  inductedAsMemberId?: string;
+}
+
+export interface MembershipRecord {
+  id: string;
+  startDate: string;
+  endDate?: string;
+  status: 'Active' | 'Terminated';
+  terminationDate?: string;
+  terminationCategory?: string;
+  terminationReason?: string;
+  sponsoredByMemberId?: string;
+  isGoverningCommittee?: boolean;
+}
+
+export interface Guest {
+  id: string;
+
+  // === Stage 1: Basic Guest Info ===
+  name: string;
+  phone: string;
+  email: string;
+  profession: string;
+
+  // === Visit Tracking ===
+  visits: GuestVisit[];
+  firstVisitDate: string;
+  lastVisitDate: string;
+  originalInviterMemberId: string;
+
+  // === Stage 2: Applicant Data (added when they apply) ===
+  lifecycleStage: GuestLifecycleStage;
+  applicationHistory: ApplicationRecord[];
+  activeApplicationId?: string;
+  mailingAddress?: string;
+  birthMonthYear?: string;
+
+  // === Stage 3: Member Reference ===
+  activeMembershipId?: string;
+  membershipHistory: MembershipRecord[];
+
+  // === Status ===
+  followUpStatus: GuestFollowUpStatus;
+  createdAt: string;
+  updatedAt: string;
+  notes?: string;
+}
+
+// ===== LEGACY TYPES (for migration compatibility) =====
+
+/** @deprecated Use ApplicationRecord embedded in Guest instead */
 export interface Application {
   id: string;
   name: string;
@@ -46,13 +117,15 @@ export interface Application {
 
 export interface Member {
   id: string;
+  guestId?: string;  // Links back to unified Guest record (new)
   name: string;
   dob?: string;
   address: string;
-  companyName: string;
+  companyName?: string;  // Made optional - not always needed
   professionalClassification: string;
   email: string;
   phone: string;
+  birthMonthYear?: string;  // New: optional birth month/year
   memberSince: string;
   renewalDate: string;
   status: 'Active' | 'Inactive';
@@ -62,12 +135,12 @@ export interface Member {
   archivalDate?: string;
   archivalHistory?: ArchivalRecord[];
   isGoverningCommittee?: boolean;
-  // Lifecycle tracking
-  sourceApplicationId?: string;       // Links to original application record
-  sourceVisitorId?: string;           // Links to first visitor record
-  originalInviterMemberId?: string;   // Who first invited them as a visitor
-  firstVisitDate?: string;            // When they first visited
-  appliedDate?: string;               // When they applied
+  // Lifecycle tracking (legacy - kept for backward compatibility)
+  sourceApplicationId?: string;
+  sourceVisitorId?: string;
+  originalInviterMemberId?: string;
+  firstVisitDate?: string;
+  appliedDate?: string;
 }
 
 export interface Referral {
@@ -83,6 +156,7 @@ export interface Referral {
   value?: number;
 }
 
+/** @deprecated Use Guest with GuestVisit[] instead */
 export interface Visitor {
   id: string;
   date: string;
@@ -96,8 +170,8 @@ export interface Visitor {
   followUpStatus: 'Contacted' | 'Pending' | 'Applied' | 'Member';
   isFirstVisit?: boolean;
   // Lifecycle tracking
-  convertedToApplicationId?: string;  // Links to application when they apply
-  convertedToMemberId?: string;       // Links to member when inducted
+  convertedToApplicationId?: string;
+  convertedToMemberId?: string;
 }
 
 export interface Attendance {
@@ -152,12 +226,13 @@ export interface MeetingDraft {
   justification?: string;
   data: {
     attendance: Record<string, { status: AttendanceStatus; subName?: string }>;
-    visitors: Partial<Visitor>[];
+    visitors: Partial<Visitor>[];  // Legacy - kept for backward compatibility
+    guests?: Partial<Guest>[];     // New unified guest records
     referrals: Partial<Referral>[];
     gratitude: Record<string, { corporate: number; member: number }>;
     bizChatCounts: Record<string, number>;
     inductedMemberIds: string[];
-    applications?: Partial<Application>[];
+    applications?: Partial<Application>[];  // Legacy
     revenueData?: Record<string, number>;
   };
 }

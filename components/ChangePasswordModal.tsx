@@ -52,7 +52,7 @@ const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({ onClose }) =>
         <div className="bg-slate-900 p-8 text-white flex justify-between items-center">
           <div>
             <h2 className="text-2xl font-black italic tracking-tighter uppercase">Change Password</h2>
-            <p className="text-red-400 text-[10px] font-black uppercase tracking-[0.2em] mt-1">Security Update</p>
+            <p className="text-orange-400 text-[10px] font-black uppercase tracking-[0.2em] mt-1">Security Update</p>
           </div>
           <button onClick={onClose} className="p-2 hover:bg-slate-800 rounded-xl"><X className="w-5 h-5" /></button>
         </div>
@@ -72,7 +72,7 @@ const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({ onClose }) =>
           {error && <p className="text-red-500 text-xs font-bold text-center">{error}</p>}
           {success && <p className="text-green-600 text-xs font-bold text-center">{success}</p>}
           <div className="pt-4">
-            <button type="submit" className="w-full p-4 bg-red-600 text-white rounded-2xl font-black italic text-base uppercase tracking-wider hover:bg-red-700 transition-colors">
+            <button type="submit" className="w-full p-4 bg-orange-500 text-white rounded-2xl font-black italic text-base uppercase tracking-wider hover:bg-orange-600 transition-colors">
               Update Password
             </button>
           </div>

@@ -1,8 +1,8 @@
 
 import React, { useState, useMemo } from 'react';
 import { Member, Referral, RevenueRecord, Attendance, AttendanceStatus, ArchivalRecord, BizChat } from '../types';
-import { 
-  Plus, Search, Edit2, Trash2, Mail, Phone, 
+import {
+  Plus, Search, Edit2, Trash2, Mail, Phone,
   MapPin, Calendar, Briefcase, User, X, Info, ChevronRight,
   ShieldAlert, DollarSign, Handshake, LayoutGrid, List, AlertCircle, UserMinus, RotateCcw, History, ArrowLeft,
   TrendingUp, ArrowDownLeft, ArrowUpRight, ChevronDown, ChevronUp, Award, MessageSquare, Users, BarChart2
@@ -15,12 +15,14 @@ interface MemberListProps {
   revenue: RevenueRecord[];
   attendance: Attendance[];
   bizChats: BizChat[];
+  guests?: Guest[];
+  setGuests?: React.Dispatch<React.SetStateAction<Guest[]>>;
 }
 
 type StatPeriod = 'last-week' | 'last-month' | 'mtd' | 'qtd' | 'last-quarter' | 'ytd' | '12m';
 type AttendanceStatPeriod = 'mtd' | 'last-month' | 'qtd' | 'last-quarter' | '6m-rolling';
 
-const MemberList: React.FC<MemberListProps> = ({ members, setMembers, referrals, revenue, attendance, bizChats }) => {
+const MemberList: React.FC<MemberListProps> = ({ members, setMembers, referrals, revenue, attendance, bizChats, guests = [], setGuests }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [viewMode, setViewMode] = useState<'tile' | 'list'>('tile');
   const [selectedMember, setSelectedMember] = useState<Member | null>(null);
@@ -189,7 +191,11 @@ const MemberList: React.FC<MemberListProps> = ({ members, setMembers, referrals,
     e.preventDefault();
     if (!selectedMember || termNotes.length < 100) return;
     const archivalRecord: ArchivalRecord = { date: termEffectiveDate, category: termCategory, reason: termNotes };
+
+    // Update member status to Inactive - member stays in Team Members (archived tab)
+    // Members do NOT go back to guest database - they only exist in Team Members
     setMembers(prev => prev.map(m => m.id === selectedMember.id ? { ...m, status: 'Inactive', archivalCategory: termCategory, archivalReason: termNotes, archivalDate: termEffectiveDate, archivalHistory: [archivalRecord, ...(m.archivalHistory || [])] } : m));
+
     setIsTerminationModalOpen(false);
     setIsDetailModalOpen(false);
     setSelectedMember(null);
@@ -200,7 +206,11 @@ const MemberList: React.FC<MemberListProps> = ({ members, setMembers, referrals,
   const handleReinstateMember = (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedMember) return;
+
+    // Update member status to Active - member stays in Team Members
+    // Members never exist in guest database, so nothing to remove
     setMembers(prev => prev.map(m => m.id === selectedMember.id ? { ...m, status: 'Active', memberSince: reinstateStartDate, renewalDate: reinstateEndDate, archivalCategory: undefined, archivalReason: undefined, archivalDate: undefined } : m));
+
     setIsReinstateModalOpen(false);
     setIsDetailModalOpen(false);
     setSelectedMember(null);
@@ -220,11 +230,11 @@ const MemberList: React.FC<MemberListProps> = ({ members, setMembers, referrals,
   const renderTileView = () => (
     <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
       {filteredMembers.map((m) => (
-          <div key={m.id} onClick={() => openDetailModal(m)} className="group p-6 bg-white rounded-[2rem] border border-slate-100 hover:shadow-xl hover:border-red-200 transition-all cursor-pointer flex flex-col justify-between">
+          <div key={m.id} onClick={() => openDetailModal(m)} className="group p-6 bg-white rounded-[2rem] border border-slate-100 hover:shadow-xl hover:border-blue-200 transition-all cursor-pointer flex flex-col justify-between">
             <div>
               <div className="flex justify-between items-start mb-1">
                 <div className="flex-1 min-w-0">
-                  <h3 className="font-black text-slate-900 leading-tight group-hover:text-red-600 transition-colors uppercase italic tracking-tighter text-lg truncate">{m.name}</h3>
+                  <h3 className="font-black text-slate-900 leading-tight group-hover:text-blue-900 transition-colors uppercase italic tracking-tighter text-lg truncate">{m.name}</h3>
                 </div>
                 <div className="ml-2 shrink-0 text-right">
                   <p className={`text-xs ${getExpirationStyle(m.renewalDate)}`}>{m.renewalDate}</p>
@@ -257,7 +267,7 @@ const MemberList: React.FC<MemberListProps> = ({ members, setMembers, referrals,
           </thead>
           <tbody className="divide-y divide-slate-50">
             {filteredMembers.map((m) => (
-                <tr key={m.id} onClick={() => openDetailModal(m)} className="cursor-pointer hover:bg-red-50/30 transition-colors">
+                <tr key={m.id} onClick={() => openDetailModal(m)} className="cursor-pointer hover:bg-blue-50/30 transition-colors">
                   <td className="px-6 py-4">
                     <p className="font-black text-slate-900 uppercase italic tracking-tighter text-sm">{m.name}</p>
                     <p className="text-xs text-slate-500 font-bold">{m.professionalClassification}</p>
@@ -419,8 +429,8 @@ const MemberList: React.FC<MemberListProps> = ({ members, setMembers, referrals,
       {isEditModalOpen && selectedMember && (
          <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[160] flex items-center justify-center p-4">
           <div className="bg-white rounded-[2.5rem] w-full max-w-2xl max-h-[95vh] flex flex-col overflow-hidden shadow-2xl animate-in fade-in zoom-in duration-200">
-            <div className="bg-red-600 p-6 sm:p-8 text-white flex justify-between items-center shrink-0"><h2 className="text-2xl font-black italic tracking-tighter uppercase">Update File</h2><button onClick={() => setIsEditModalOpen(false)} className="bg-red-700 hover:bg-red-800 p-2 rounded-xl transition-all shadow-lg"><X className="w-5 h-5" /></button></div>
-            <form onSubmit={handleSubmit} className="flex-1 p-6 sm:p-8 space-y-4 overflow-y-auto"><div className="grid grid-cols-1 md:grid-cols-2 gap-4"><div><label className="block text-xs font-black text-slate-400 uppercase mb-1.5 tracking-widest">Name</label><input required className="w-full p-4 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold" value={formData.name || ''} onChange={(e) => setFormData({...formData, name: e.target.value})} /></div><div><label className="block text-xs font-black text-slate-400 uppercase mb-1.5 tracking-widest">Birth Date (MM/DD)</label><input type="text" placeholder="MM/DD" maxLength={5} className="w-full p-4 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold" value={formData.dob || ''} onChange={handleDobChange} /></div><div><label className="block text-xs font-black text-slate-400 uppercase mb-1.5 tracking-widest">Email</label><input type="email" required className="w-full p-4 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold" value={formData.email || ''} onChange={(e) => setFormData({...formData, email: e.target.value})} /></div><div><label className="block text-xs font-black text-slate-400 uppercase mb-1.5 tracking-widest">Phone</label><input required className="w-full p-4 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold" value={formData.phone || ''} onChange={(e) => setFormData({...formData, phone: formatPhoneNumber(e.target.value)})} placeholder="(XXX) XXX-XXXX" /></div><div className="md:col-span-2"><label className="block text-xs font-black text-slate-400 uppercase mb-1.5 tracking-widest">Address</label><input required className="w-full p-4 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold" value={formData.address || ''} onChange={(e) => setFormData({...formData, address: e.target.value})} /></div></div><div className="flex flex-col sm:flex-row gap-4 pt-4"><button type="button" onClick={() => setIsEditModalOpen(false)} className="order-2 sm:order-1 flex-1 p-4 border border-slate-200 rounded-2xl font-bold text-slate-500 text-sm hover:bg-slate-50">Cancel</button><button type="submit" className="order-1 sm:order-2 flex-1 p-4 bg-red-600 text-white rounded-2xl font-black italic tracking-tighter uppercase text-sm shadow-xl">Commit Changes</button></div></form>
+            <div className="bg-blue-900 p-6 sm:p-8 text-white flex justify-between items-center shrink-0"><h2 className="text-2xl font-black italic tracking-tighter uppercase">Update File</h2><button onClick={() => setIsEditModalOpen(false)} className="bg-blue-800 hover:bg-blue-700 p-2 rounded-xl transition-all shadow-lg"><X className="w-5 h-5" /></button></div>
+            <form onSubmit={handleSubmit} className="flex-1 p-6 sm:p-8 space-y-4 overflow-y-auto"><div className="grid grid-cols-1 md:grid-cols-2 gap-4"><div><label className="block text-xs font-black text-slate-400 uppercase mb-1.5 tracking-widest">Name</label><input required className="w-full p-4 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold" value={formData.name || ''} onChange={(e) => setFormData({...formData, name: e.target.value})} /></div><div><label className="block text-xs font-black text-slate-400 uppercase mb-1.5 tracking-widest">Birth Date (MM/DD)</label><input type="text" placeholder="MM/DD" maxLength={5} className="w-full p-4 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold" value={formData.dob || ''} onChange={handleDobChange} /></div><div><label className="block text-xs font-black text-slate-400 uppercase mb-1.5 tracking-widest">Email</label><input type="email" required className="w-full p-4 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold" value={formData.email || ''} onChange={(e) => setFormData({...formData, email: e.target.value})} /></div><div><label className="block text-xs font-black text-slate-400 uppercase mb-1.5 tracking-widest">Phone</label><input required className="w-full p-4 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold" value={formData.phone || ''} onChange={(e) => setFormData({...formData, phone: formatPhoneNumber(e.target.value)})} placeholder="(XXX) XXX-XXXX" /></div><div className="md:col-span-2"><label className="block text-xs font-black text-slate-400 uppercase mb-1.5 tracking-widest">Address</label><input required className="w-full p-4 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold" value={formData.address || ''} onChange={(e) => setFormData({...formData, address: e.target.value})} /></div></div><div className="flex flex-col sm:flex-row gap-4 pt-4"><button type="button" onClick={() => setIsEditModalOpen(false)} className="order-2 sm:order-1 flex-1 p-4 border border-slate-200 rounded-2xl font-bold text-slate-500 text-sm hover:bg-slate-50">Cancel</button><button type="submit" className="order-1 sm:order-2 flex-1 p-4 bg-orange-500 text-white rounded-2xl font-black italic tracking-tighter uppercase text-sm shadow-xl">Commit Changes</button></div></form>
           </div>
         </div>
       )}

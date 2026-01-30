@@ -57,10 +57,10 @@ const BizChatLog: React.FC<BizChatLogProps> = ({ bizChats, members }) => {
     <div className="bg-white rounded-[2rem] shadow-sm border border-slate-100 overflow-hidden">
       <div className="p-6 border-b border-slate-100 flex flex-col sm:flex-row justify-between items-center gap-4">
         <div className="flex items-center gap-3 w-full sm:w-auto">
-          <MessageSquare className="w-6 h-6 text-red-600 shrink-0" />
+          <MessageSquare className="w-6 h-6 text-blue-900 shrink-0" />
           <h2 className="text-xl font-black italic tracking-tighter uppercase text-slate-800">BizChat Report</h2>
         </div>
-        <select value={filter} onChange={e => setFilter(e.target.value)} className="bg-white p-3 rounded-lg text-[10px] font-black uppercase border border-slate-200 focus:ring-red-500 focus:border-red-500">
+        <select value={filter} onChange={e => setFilter(e.target.value)} className="bg-white p-3 rounded-lg text-[10px] font-black uppercase border border-slate-200 focus:ring-blue-500 focus:border-blue-500">
             <option value="ytd">Year to Date</option>
             <option value="12m">Rolling 12 Mos.</option>
             <option value="qtd">Quarter to Date</option>

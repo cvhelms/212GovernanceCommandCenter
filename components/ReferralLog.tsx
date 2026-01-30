@@ -124,13 +124,13 @@ const ReferralLog: React.FC<ReferralLogProps> = ({ referrals, setReferrals, memb
       <div className="flex bg-slate-200/50 p-1.5 rounded-[1.5rem] w-full max-w-md mx-auto sm:mx-0">
         <button 
           onClick={() => setActiveSubTab('log')}
-          className={`flex-1 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest flex items-center justify-center gap-2 transition-all ${activeSubTab === 'log' ? 'bg-red-600 text-white shadow-lg' : 'text-slate-500 hover:text-slate-700'}`}
+          className={`flex-1 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest flex items-center justify-center gap-2 transition-all ${activeSubTab === 'log' ? 'bg-blue-900 text-white shadow-lg' : 'text-slate-500 hover:text-slate-700'}`}
         >
           <LayoutList className="w-4 h-4" /> Referral Tracking
         </button>
         <button 
           onClick={() => setActiveSubTab('revenue')}
-          className={`flex-1 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest flex items-center justify-center gap-2 transition-all ${activeSubTab === 'revenue' ? 'bg-red-600 text-white shadow-lg' : 'text-slate-500 hover:text-slate-700'}`}
+          className={`flex-1 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest flex items-center justify-center gap-2 transition-all ${activeSubTab === 'revenue' ? 'bg-blue-900 text-white shadow-lg' : 'text-slate-500 hover:text-slate-700'}`}
         >
           <DollarSign className="w-4 h-4" /> Closed Revenue
         </button>
@@ -138,15 +138,15 @@ const ReferralLog: React.FC<ReferralLogProps> = ({ referrals, setReferrals, memb
 
       {activeSubTab === 'log' ? (
         <div className="space-y-10 animate-in fade-in duration-300">
-          <section className="bg-white rounded-[2.5rem] shadow-xl border border-red-100 overflow-hidden">
+          <section className="bg-white rounded-[2.5rem] shadow-xl border border-blue-100 overflow-hidden">
             <div className="bg-slate-900 p-8 flex flex-col sm:flex-row justify-between items-center gap-4">
               <div className="flex items-center gap-4">
-                <div className="bg-red-600 p-3 rounded-2xl">
+                <div className="bg-blue-900 p-3 rounded-2xl">
                   <Clock className="w-6 h-6 text-white" />
                 </div>
                 <div>
                   <h2 className="text-xl font-black italic tracking-tighter uppercase text-white leading-none">The Pending Board</h2>
-                  <p className="text-red-400 font-bold uppercase text-[10px] tracking-widest mt-2">Active Leads Awaiting Outcome</p>
+                  <p className="text-orange-400 font-bold uppercase text-[10px] tracking-widest mt-2">Active Leads Awaiting Outcome</p>
                 </div>
               </div>
               <div className="bg-slate-800 px-4 py-2 rounded-xl text-white font-black text-sm uppercase italic">

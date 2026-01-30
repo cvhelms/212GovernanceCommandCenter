@@ -3,9 +3,9 @@ import React from 'react';
 import { Application, Member, Visitor, Referral, RevenueRecord, Attendance, AttendanceStatus, BizChat, GratitudeIncentive, ReferralType } from './types';
 
 export const COLORS = {
-  primary: '#dc2626', // RDU Heatwave Red
-  secondary: '#f97316', // Orange
-  accent: '#facc15', // Yellow
+  primary: '#1e3a5a', // Deep Navy Blue (from logo)
+  secondary: '#f97316', // Orange (flame accent)
+  accent: '#dc2626', // Red (flame accent)
   bg: '#f8fafc',
   card: '#ffffff'
 };
